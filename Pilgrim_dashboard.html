@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pilgrim — D2C Analytics Dashboard 2024</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f7f7f5; color: #1a1a1a; min-height: 100vh; }
+  .page { max-width: 980px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+ 
+  /* Header */
+  .header { margin-bottom: 2.5rem; border-bottom: 0.5px solid #ddd; padding-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 8px; }
+  .brand { font-size: 13px; font-weight: 700; color: #2563eb; letter-spacing: 0.06em; text-transform: uppercase; }
+  .title { font-size: 26px; font-weight: 600; color: #111; margin-top: 4px; }
+  .subtitle { font-size: 13px; color: #888; margin-top: 2px; }
+  .period { font-size: 12px; color: #aaa; }
+ 
+  /* KPI Cards */
+  .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 2.5rem; }
+  .metric-card { background: #fff; border: 0.5px solid #e5e5e5; border-radius: 12px; padding: 1.1rem 1.25rem; }
+  .metric-label { font-size: 10px; color: #999; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 6px; }
+  .metric-value { font-size: 24px; font-weight: 700; color: #111; }
+  .metric-sub { font-size: 11px; color: #bbb; margin-top: 3px; }
+ 
+  /* Section */
+  .section { background: #fff; border: 0.5px solid #e5e5e5; border-radius: 14px; padding: 1.5rem 1.75rem; margin-bottom: 1.5rem; }
+  .section-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #aaa; margin-bottom: 4px; }
+  .section-heading { font-size: 17px; font-weight: 600; color: #111; margin-bottom: 1.25rem; }
+ 
+  /* Two-column layout */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 1.5rem; }
+  @media (max-width: 640px) { .two-col { grid-template-columns: 1fr; } }
+ 
+  /* Legend */
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 14px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #666; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+ 
+  /* Chart */
+  .chart-wrap { position: relative; width: 100%; }
+ 
+  /* Product table */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { text-align: left; font-size: 10px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: #aaa; padding: 0 10px 10px 0; border-bottom: 0.5px solid #eee; }
+  thead th:last-child { text-align: right; }
+  tbody td { padding: 9px 10px 9px 0; border-bottom: 0.5px solid #f0f0f0; vertical-align: middle; color: #1a1a1a; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody td:last-child { text-align: right; }
+  .rank { font-size: 11px; color: #ccc; font-weight: 600; width: 24px; }
+  .badge { display: inline-block; font-size: 9px; padding: 2px 6px; border-radius: 4px; font-weight: 700; margin-left: 5px; background: #dcfce7; color: #166534; vertical-align: middle; }
+  .rev-cell { font-weight: 600; white-space: nowrap; }
+  .share-cell { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+  .share-pct { font-size: 11px; color: #aaa; min-width: 32px; text-align: right; }
+  .bar-bg { width: 60px; height: 5px; background: #f0f0f0; border-radius: 3px; }
+  .bar-fill { height: 5px; border-radius: 3px; }
+ 
+  /* Channel cards */
+  .channel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; }
+  .channel-card { background: #f9f9f8; border: 0.5px solid #e8e8e8; border-radius: 10px; padding: 1rem 1.1rem; }
+  .channel-card.top { border-color: #D85A30; border-width: 1.5px; }
+  .ch-name { font-size: 13px; font-weight: 600; color: #111; margin-bottom: 8px; }
+  .ch-bar-bg { width: 100%; height: 5px; background: #e5e5e5; border-radius: 3px; margin-bottom: 8px; }
+  .ch-bar { height: 5px; border-radius: 3px; }
+  .ch-pct { font-size: 22px; font-weight: 700; }
+  .ch-sub { font-size: 11px; color: #aaa; margin-top: 2px; }
+  .top-badge { display: inline-block; font-size: 9px; padding: 2px 6px; border-radius: 4px; font-weight: 700; background: #fee2e2; color: #991b1b; margin-left: 5px; vertical-align: middle; }
+ 
+  /* Segment bars */
+  .seg-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .seg-row:last-child { margin-bottom: 0; }
+  .seg-label { font-size: 13px; font-weight: 500; width: 60px; flex-shrink: 0; }
+  .seg-bar-wrap { flex: 1; height: 22px; background: #f0f0f0; border-radius: 4px; overflow: hidden; }
+  .seg-bar { height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 8px; transition: width 0.6s; }
+  .seg-bar-label { font-size: 11px; font-weight: 600; color: #fff; white-space: nowrap; }
+  .seg-val { font-size: 12px; color: #888; width: 75px; text-align: right; flex-shrink: 0; }
+ 
+  /* Fix note */
+  .fix-note { background: #fffbeb; border: 0.5px solid #fcd34d; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #92400e; margin-bottom: 1.5rem; }
+ 
+  footer { text-align: center; font-size: 11px; color: #ccc; margin-top: 3rem; }
+</style>
+</head>
+<body>
+<div class="page">
+ 
+  <div class="header">
+    <div>
+      <div class="brand">Pilgrim</div>
+      <div class="title">D2C Analytics Dashboard</div>
+      <div class="subtitle">Channel, Product & Customer Performance</div>
+    </div>
+    <div class="period">Jan – Dec 2024</div>
+  </div>
+ 
+  <!-- KPIs -->
+  <div class="metric-grid">
+    <div class="metric-card">
+      <div class="metric-label">Total Revenue</div>
+      <div class="metric-value">₹1,83,357</div>
+      <div class="metric-sub">All categories combined</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Total Orders</div>
+      <div class="metric-value">51</div>
+      <div class="metric-sub">Across all channels</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Avg Order Value</div>
+      <div class="metric-value">₹3,595</div>
+      <div class="metric-sub">Revenue ÷ Orders</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Top Segment</div>
+      <div class="metric-value" style="font-size:18px; margin-top:4px;">Gold</div>
+      <div class="metric-sub">₹78,539 · 22 orders</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Top Product</div>
+      <div class="metric-value" style="font-size:15px; margin-top:4px; line-height:1.3">Vitamin C Serum</div>
+      <div class="metric-sub">₹30,730 revenue</div>
+    </div>
+  </div>
+ 
+  <!-- Row: Category + Monthly Revenue -->
+  <div class="two-col">
+    <div class="section" style="margin-bottom:0;">
+      <div class="section-eyebrow">Section 1</div>
+      <div class="section-heading">Revenue by category</div>
+      <div class="legend">
+        <div class="legend-item"><span class="legend-dot" style="background:#1D9E75;"></span>Wellness</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#3266AD;"></span>Skincare</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#7F77DD;"></span>Haircare</div>
+        <div class="legend-item"><span class="legend-dot" style="background:#D85A30;"></span>Makeup</div>
+      </div>
+      <div class="chart-wrap" style="height: 220px;">
+        <canvas id="catChart"></canvas>
+      </div>
+    </div>
+ 
+    <div class="section" style="margin-bottom:0;">
+      <div class="section-eyebrow">Section 5 · New</div>
+      <div class="section-heading">Monthly revenue trend</div>
+      <div class="chart-wrap" style="height: 260px;">
+        <canvas id="monthChart"></canvas>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- Product Table -->
+  <div class="section">
+    <div class="section-eyebrow">Section 2</div>
+    <div class="section-heading">Revenue by product</div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:28px;">#</th>
+          <th>Product</th>
+          <th style="width:110px;">Revenue</th>
+          <th style="width:110px; text-align:right;">Share</th>
+        </tr>
+      </thead>
+      <tbody id="prodBody"></tbody>
+    </table>
+  </div>
+ 
+  <!-- Row: Channel Discount + Customer Segment -->
+  <div class="two-col">
+    <div class="section" style="margin-bottom:0;">
+      <div class="section-eyebrow">Section 3 · Fixed</div>
+      <div class="section-heading">Avg discount by channel</div>
+      <div class="channel-grid" id="channelGrid"></div>
+    </div>
+ 
+    <div class="section" style="margin-bottom:0;">
+      <div class="section-eyebrow">Section 4 · New</div>
+      <div class="section-heading">Revenue by customer segment</div>
+      <div id="segBars" style="margin-top: 8px;"></div>
+      <div style="margin-top:18px;">
+        <div class="chart-wrap" style="height:160px;"><canvas id="segChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+ 
+  <footer>Generated for Pilgrim BI Intern Assignment · 2024 Data · v2 (corrected)</footer>
+</div>
+ 
+<script>
+// ── Palette ──────────────────────────────────────────────
+const C = { green:'#1D9E75', blue:'#3266AD', purple:'#7F77DD', orange:'#D85A30', gold:'#BA7517' };
+ 
+// ── Section 1: Category bar chart ────────────────────────
+new Chart(document.getElementById('catChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Wellness','Skincare','Haircare','Makeup'],
+    datasets: [{
+      label: 'Revenue (₹)',
+      data: [65337.06, 64722.59, 38013.82, 15283.39],
+      backgroundColor: [C.green, C.blue, C.purple, C.orange],
+      borderRadius: 5, borderSkipped: false
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ' ₹' + ctx.parsed.y.toLocaleString('en-IN', { maximumFractionDigits: 0 }) } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#999', font: { size: 11 } } },
+      y: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#999', font: { size: 11 }, callback: v => '₹' + (v/1000).toFixed(0) + 'k' } }
+    }
+  }
+});
+ 
+// ── Section 5: Monthly revenue line chart ────────────────
+new Chart(document.getElementById('monthChart'), {
+  type: 'line',
+  data: {
+    labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+    datasets: [{
+      label: 'Revenue (₹)',
+      data: [5128.27, 3912.30, 25144.85, 9610.73, 42430.98, 18771.30, 22988.66, 22760.21, 1326.64, 8963.36, 10945.53, 11374.03],
+      borderColor: C.blue,
+      backgroundColor: 'rgba(50,102,173,0.08)',
+      borderWidth: 2,
+      pointBackgroundColor: C.blue,
+      pointRadius: 4,
+      fill: true,
+      tension: 0.35
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ' ₹' + ctx.parsed.y.toLocaleString('en-IN', { maximumFractionDigits: 0 }) } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#999', font: { size: 11 } } },
+      y: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#999', font: { size: 11 }, callback: v => '₹' + (v/1000).toFixed(0) + 'k' } }
+    }
+  }
+});
+ 
+// ── Section 2: Product table ──────────────────────────────
+const products = [
+  { name:'Vitamin C Serum',     rev:30730.35, hero:true },
+  { name:'Collagen Supplement', rev:20429.18, hero:true },
+  { name:'Conditioner',         rev:14298.75, hero:false },
+  { name:'Ashwagandha',         rev:14100.00, hero:false },
+  { name:'Night Cream',         rev:13540.80, hero:false },
+  { name:'Moisturizer',         rev:13172.60, hero:false },
+  { name:'Hair Mask',           rev:12145.20, hero:true },
+  { name:'Vitamin D3',          rev:10751.58, hero:false },
+  { name:'Eyeliner',            rev:10709.26, hero:false },
+  { name:'Probiotic Blend',     rev:10605.76, hero:false },
+  { name:'Omega 3',             rev:9450.54,  hero:true },
+  { name:'Hair Oil',            rev:7148.40,  hero:false },
+  { name:'Lipstick',            rev:4440.75,  hero:false },
+  { name:'Face Wash',           rev:3645.00,  hero:false },
+  { name:'Sunscreen SPF50',     rev:3633.84,  hero:true },
+  { name:'Scalp Serum',         rev:2512.75,  hero:false },
+  { name:'Shampoo 250ml',       rev:1908.72,  hero:false },
+  { name:'Foundation',          rev:133.38,   hero:false }
+];
+const barColors = [C.blue, C.green, C.purple, C.orange, C.gold];
+const totalRev = products.reduce((s,p) => s + p.rev, 0);
+const maxRev = products[0].rev;
+const tbody = document.getElementById('prodBody');
+products.forEach((p, i) => {
+  const share = ((p.rev / totalRev) * 100).toFixed(1);
+  const barW = ((p.rev / maxRev) * 100).toFixed(1);
+  const color = barColors[i % barColors.length];
+  const row = document.createElement('tr');
+  row.innerHTML = `
+    <td class="rank">${i+1}</td>
+    <td>${p.name}${p.hero ? '<span class="badge">hero</span>' : ''}</td>
+    <td class="rev-cell">₹${p.rev.toLocaleString('en-IN',{maximumFractionDigits:0})}</td>
+    <td><div class="share-cell">
+      <span class="share-pct">${share}%</span>
+      <div class="bar-bg"><div class="bar-fill" style="width:${barW}%;background:${color};"></div></div>
+    </div></td>`;
+  tbody.appendChild(row);
+});
+ 
+// ── Section 3: Channel discount cards (CORRECTED) ─────────
+const channels = [
+  { name:'Amazon',    avg:17.43, orders:7,  color:C.orange },
+  { name:'Instagram', avg:11.36, orders:11, color:C.blue },
+  { name:'Website',   avg:9.25,  orders:8,  color:C.purple },
+  { name:'WhatsApp',  avg:7.11,  orders:9,  color:C.gold },
+  { name:'App',       avg:5.53,  orders:15, color:C.green }
+];
+const maxDisc = Math.max(...channels.map(c => c.avg));
+const grid = document.getElementById('channelGrid');
+channels.forEach(c => {
+  const isTop = c.avg === maxDisc;
+  const barW = ((c.avg / maxDisc) * 100).toFixed(0);
+  const card = document.createElement('div');
+  card.className = 'channel-card' + (isTop ? ' top' : '');
+  card.innerHTML = `
+    <div class="ch-name">${c.name}${isTop ? '<span class="top-badge">highest</span>' : ''}</div>
+    <div class="ch-bar-bg"><div class="ch-bar" style="width:${barW}%;background:${c.color};"></div></div>
+    <div class="ch-pct" style="color:${c.color};">${c.avg}%</div>
+    <div class="ch-sub">avg discount · ${c.orders} orders</div>`;
+  grid.appendChild(card);
+});
+ 
+// ── Section 4: Customer segment ───────────────────────────
+const segments = [
+  { name:'Gold',   rev:78539.17, orders:22, color:C.gold },
+  { name:'Silver', rev:60078.07, orders:18, color:'#9CA3AF' },
+  { name:'Bronze', rev:44739.62, orders:10, color:'#B45309' }
+];
+const maxSegRev = segments[0].rev;
+const segContainer = document.getElementById('segBars');
+segments.forEach(s => {
+  const pct = ((s.rev / maxSegRev) * 100).toFixed(0);
+  const div = document.createElement('div');
+  div.className = 'seg-row';
+  div.innerHTML = `
+    <div class="seg-label" style="color:${s.color};font-weight:600;">${s.name}</div>
+    <div class="seg-bar-wrap">
+      <div class="seg-bar" style="width:${pct}%;background:${s.color};">
+        <span class="seg-bar-label">${s.orders} orders</span>
+      </div>
+    </div>
+    <div class="seg-val">₹${(s.rev/1000).toFixed(1)}k</div>`;
+  segContainer.appendChild(div);
+});
+ 
+new Chart(document.getElementById('segChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Gold','Silver','Bronze'],
+    datasets: [{
+      data: [78539.17, 60078.07, 44739.62],
+      backgroundColor: [C.gold, '#9CA3AF', '#B45309'],
+      borderWidth: 0,
+      hoverOffset: 6
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '65%',
+    plugins: {
+      legend: { position:'right', labels: { font: { size:12 }, color:'#666', boxWidth:10, padding:12 } },
+      tooltip: { callbacks: { label: ctx => ' ₹' + ctx.parsed.toLocaleString('en-IN',{maximumFractionDigits:0}) } }
+    }
+  }
+});
+</script>
+</body>
+</html>
+ 
